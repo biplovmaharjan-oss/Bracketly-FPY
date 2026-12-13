@@ -1,0 +1,107 @@
+// Starter data model. It will grow sprint by sprint.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PLAYER
+  ORGANIZER
+  ADMIN
+}
+
+enum GameCategory {
+  BATTLE_ROYALE
+  TEAM_VS_TEAM
+  ONE_VS_ONE
+}
+
+enum ReportStatus {
+  PENDING
+  MATCHED
+  DISPUTED
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  displayName  String
+  passwordHash String
+  role         Role         @default(PLAYER)
+  createdAt    DateTime     @default(now())
+  memberships  TeamMember[]
+  tournaments  Tournament[] @relation("OrganizerTournaments")
+}
+
+model Team {
+  id        String       @id @default(cuid())
+  name      String       @unique
+  createdAt DateTime     @default(now())
+  members   TeamMember[]
+}
+
+model TeamMember {
+  id        String  @id @default(cuid())
+  team      Team    @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  teamId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  isCaptain Boolean @default(false)
+
+  @@unique([teamId, userId])
+}
+
+// One row per supported game: settings, not code.
+model GameProfile {
+  id          String       @id @default(cuid())
+  name        String       @unique
+  category    GameCategory
+  settings    Json
+  tournaments Tournament[]
+}
+
+model Tournament {
+  id            String      @id @default(cuid())
+  name          String
+  game          GameProfile @relation(fields: [gameProfileId], references: [id])
+  gameProfileId String
+  organizer     User        @relation("OrganizerTournaments", fields: [organizerId], references: [id])
+  organizerId   String
+  startsAt      DateTime?
+  createdAt     DateTime    @default(now())
+  matches       Match[]
+}
+
+model Match {
+  id           String         @id @default(cuid())
+  tournament   Tournament     @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  tournamentId String
+  round        Int
+  reports      ResultReport[]
+}
+
+model ResultReport {
+  id            String       @id @default(cuid())
+  match         Match        @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  matchId       String
+  reportedByTeamId String
+  payload       Json
+  screenshotUrl String?
+  status        ReportStatus @default(PENDING)
+  createdAt     DateTime     @default(now())
+}
+
+// Append-only, hash-chained log. Rows are never updated or deleted.
+model LedgerEntry {
+  id        BigInt   @id @default(autoincrement())
+  eventType String
+  payload   Json
+  prevHash  String
+  hash      String   @unique
+  createdAt DateTime @default(now())
+}

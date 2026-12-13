@@ -1,0 +1,23 @@
+{
+  "name": "bracketly",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Tamper-evident result reporting and scoring for grassroots esports tournaments in Nepal",
+  "author": "Biplov Maharjan",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev:api": "npm run start:dev -w @bracketly/api",
+    "dev:web": "npm run dev -w @bracketly/web",
+    "build:api": "npm run build -w @bracketly/api",
+    "build:web": "npm run build -w @bracketly/web",
+    "db:up": "docker compose -f docker/docker-compose.yml up -d",
+    "db:down": "docker compose -f docker/docker-compose.yml down",
+    "db:migrate": "npm run prisma:migrate -w @bracketly/api",
+    "test": "npm run test -w @bracketly/api"
+  }
+}

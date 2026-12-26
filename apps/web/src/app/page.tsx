@@ -1,12 +1,15 @@
 import Link from 'next/link';
 
-async function getApiStatus(): Promise<boolean> {
+type Status = { api: boolean; database: boolean };
+
+// Asks the API's health check whether the API and the database are running.
+async function getStatus(): Promise<Status> {
   try {
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/health`, { cache: 'no-store' });
     const data = await res.json();
-    return data.status === 'ok';
+    return { api: true, database: data.database === 'up' };
   } catch {
-    return false;
+    return { api: false, database: false };
   }
 }
 
@@ -17,7 +20,7 @@ const steps = [
 ];
 
 export default async function Home() {
-  const apiOnline = await getApiStatus();
+  const status = await getStatus();
 
   return (
     <div className="space-y-16">
@@ -54,9 +57,10 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* API status (useful while developing) */}
+      {/* System status (useful while developing) */}
       <p className="text-center text-xs text-slate-500">
-        API status: {apiOnline ? '🟢 online' : '🔴 offline'}
+        API: {status.api ? '🟢 online' : '🔴 offline'} · Database:{' '}
+        {status.database ? '🟢 connected' : '🔴 not connected'}
       </p>
     </div>
   );
